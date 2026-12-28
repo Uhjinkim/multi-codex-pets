@@ -229,7 +229,7 @@ xcrun notarytool store-credentials "multi-codex-pets"
 The notarize command runs tests, builds Release, signs with Hardened Runtime and
 a secure timestamp, submits to Apple, waits for acceptance, staples and validates
 the ticket, and checks Gatekeeper before replacing the Applications copy. It
-creates `dist/MultiCodexPets-0.1.0.zip` from the stapled app for distribution.
+creates `dist/MultiCodexPets-1.1.0.zip` from the stapled app for distribution.
 The installed app keeps running if authentication or notarization fails.
 
 A single local Developer ID Application identity is selected automatically.

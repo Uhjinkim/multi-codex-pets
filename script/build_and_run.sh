@@ -3,8 +3,8 @@ set -euo pipefail
 
 MODE="${1:-run}"
 APP_NAME="MultiCodexPets"
-APP_VERSION="0.1.0"
-BUILD_VERSION="1"
+APP_VERSION="1.1.0"
+BUILD_VERSION="2"
 APP_ICON_NAME="CompanionPets-v1"
 BUNDLE_ID="com.opensource.MultiCodexPets"
 MIN_SYSTEM_VERSION="13.0"
