@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Fusion
 import QtQuick.Dialogs
@@ -9,11 +10,11 @@ SettingsPage {
   required property var app
   required property string petID
   readonly property var pet: app.petsByID[petID]
-  readonly property var saved: app.settings.pets[petID] ?? ({})
+  readonly property var saved: app.preferences.pets[petID] ?? ({})
   readonly property var label: saved.label ?? ({})
   readonly property string position: label.position ?? "Hidden"
   readonly property bool shown: app.selectedIDs.includes(petID)
-  readonly property real petScale: Logic.clamp(saved.scale ?? app.settings.scale, 0.5, 2)
+  readonly property real petScale: Logic.clamp(saved.scale ?? app.preferences.scale, 0.5, 2)
 
   function tr(key: string, ...values): string { return app.tr(key, ...values); }
   function set(values) { app.changePet(petID, values); }
@@ -101,12 +102,12 @@ SettingsPage {
     }
   }
   Named {
-    visible: page.pet.version === 2
+    visible: page.app.cursorAvailable && page.pet.version === 2
     text: page.tr("Cursor Tracking")
     Choice {
       Layout.preferredWidth: 260
       options: ["Off", "Always", "When Shaken"].map(mode => ({ text: page.tr(mode), value: mode }))
-      value: page.saved.cursor ?? page.app.settings.cursor
+      value: page.saved.cursor ?? page.app.preferences.cursor
       onChosen: value => page.set({ cursor: value })
     }
   }

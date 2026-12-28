@@ -12,6 +12,7 @@ import select
 import shutil
 import socket
 import sqlite3
+import struct
 import subprocess
 import sys
 import time
@@ -543,12 +544,64 @@ def add_sounds(pet, role, key, files):
     edit_roles(pet, edit)
 
 
+# --- Display capabilities ---------------------------------------------------
+
+def wayland_globals():
+    """Read registry globals in one round trip without requiring wayland-info."""
+    display = os.environ.get("WAYLAND_DISPLAY") or "wayland-0"
+    path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", ""), display)
+    with socket.socket(socket.AF_UNIX) as client:
+        client.settimeout(1)
+        client.connect(path)
+        # wl_display.get_registry(new_id=2), wl_display.sync(callback=3).
+        client.sendall(struct.pack("=6I", 1, 12 << 16 | 1, 2, 1, 12 << 16, 3))
+        names = set()
+        with client.makefile("rb") as stream:
+            while True:
+                header = stream.read(8)
+                if len(header) != 8:
+                    raise EOFError
+                sender, word = struct.unpack("=II", header)
+                size, opcode = word >> 16, word & 0xffff
+                if size < 8 or size % 4:
+                    raise ValueError("invalid Wayland message")
+                payload = stream.read(size - 8)
+                if len(payload) != size - 8:
+                    raise EOFError
+                if sender == 3:  # wl_callback.done
+                    return names
+                if sender == 2 and opcode == 0:  # wl_registry.global(name, interface, version)
+                    names.add(payload[8:-4].split(b"\0", 1)[0].decode("ascii"))
+
+
+def hypr_socket():
+    signature = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    if not signature or not runtime:
+        raise ValueError("Hyprland IPC is unavailable")
+    return Path(runtime, "hypr", signature, ".socket.sock")
+
+
+def display_mode():
+    try:
+        names = wayland_globals()
+        if "zwlr_layer_shell_v1" in names:
+            if (os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+                    and any(name.startswith("hyprland_") for name in names) and hypr_socket().is_socket()):
+                return "hyprland"
+            return "layer"
+    except (OSError, ValueError, EOFError) as error:
+        print(f"Display probe: {error}", file=sys.stderr)
+    return "window"
+
+
 # --- Hyprland cursor --------------------------------------------------------
 
 def cursor():
     """Wayland hides the global pointer from clients; Hyprland's request socket reports it."""
-    path = os.path.join(os.environ["XDG_RUNTIME_DIR"], "hypr",
-                        os.environ["HYPRLAND_INSTANCE_SIGNATURE"], ".socket.sock")
+    path = str(hypr_socket())
+    previous = None
+    changed = time.monotonic()
     parent = os.getppid()
     while os.getppid() == parent:
         with socket.socket(socket.AF_UNIX) as client:
@@ -556,8 +609,14 @@ def cursor():
             client.connect(path)
             client.sendall(b"cursorpos")
             x, y = client.recv(64).decode().split(",")
-        print(int(x), int(y), flush=True)
-        time.sleep(1 / 30)
+        point = int(x), int(y)
+        now = time.monotonic()
+        if point != previous:
+            previous = point
+            changed = now
+        # Keep shake detection's heartbeat below its 250 ms reset threshold.
+        print(*point, flush=True)
+        time.sleep(1 / 30 if now - changed < 0.6 else 0.125)
 
 
 def main(arguments):
@@ -566,6 +625,8 @@ def main(arguments):
             watch()
         case ["pets"]:
             print(json.dumps(pets()))
+        case ["display"]:
+            print(display_mode())
         case ["cursor"]:
             cursor()
         case ["hash", path]:
@@ -577,7 +638,7 @@ def main(arguments):
         case ["add-sounds", pet, ("click" | "alert") as role, key, *files] if files:
             add_sounds(pet, role, key, files)
         case _:
-            sys.exit("usage: backend.py watch | pets | cursor | hash FILE | sound-role PET FILE click|alert 0|1 KEY"
+            sys.exit("usage: backend.py watch | pets | display | cursor | hash FILE | sound-role PET FILE click|alert 0|1 KEY"
                      " | default-pool PET KEY | add-sounds PET click|alert KEY FILE...")
 
 

@@ -61,7 +61,7 @@ Frame {
     Choice {
       id: tracking
       Layout.fillWidth: true
-      visible: menu.pet.pet?.version === 2
+      visible: menu.app.cursorAvailable && menu.pet.pet?.version === 2
       options: ["Off", "Always", "When Shaken"].map(mode => ({ text: menu.app.tr(mode), value: mode }))
       value: menu.pet.cursorMode
       onChosen: value => menu.app.changePet(menu.pet.petID, { cursor: value })

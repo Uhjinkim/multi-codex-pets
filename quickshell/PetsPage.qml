@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Fusion
 import QtQuick.Layouts
@@ -59,7 +60,7 @@ ColumnLayout {
               required property var modelData
               readonly property string petID: modelData.id
               readonly property bool selected: page.app.selectedIDs.includes(petID)
-              readonly property var saved: page.app.settings.pets[petID] ?? ({})
+              readonly property var saved: page.app.preferences.pets[petID] ?? ({})
               Layout.fillWidth: true
               background: Rectangle {
                 radius: 10
@@ -120,7 +121,7 @@ ColumnLayout {
   }
 
   RowLayout {
-    Button { text: page.tr("Open Custom Pet Folder…"); onClicked: page.app.openFolder(page.app.petFolder) }
+    Button { enabled: Boolean(page.app.petFolder); text: page.tr("Open Custom Pet Folder…"); onClicked: page.app.openFolder(page.app.petFolder) }
     Item { Layout.fillWidth: true }
     Button {
       text: page.tr("Recover Pets")

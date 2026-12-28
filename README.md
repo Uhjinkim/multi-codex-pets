@@ -27,7 +27,9 @@ Finish installation by dragging the app to **Applications**.
 To update, quit the app and replace it with the new version. Your pets, sounds,
 and settings are kept.
 
-## Linux (Hyprland)
+## Linux (Wayland)
+
+The tray menu requires PyGObject and libdbusmenu-glib (Arch packages `python-gobject` and `libdbusmenu-glib`).
 
 The Linux version in [`quickshell/`](quickshell) is written in QML for
 [Quickshell](https://quickshell.org) and runs natively on Wayland. Nothing needs compiling.
@@ -47,8 +49,16 @@ These commands can be bound to keys in Hyprland:
 qs -c multi-codex-pets ipc call pets settings   # also: toggle, refresh, quit
 ```
 
-The features match the macOS app. Two things differ: Reduce Motion is a setting inside the
-app, and Codex's built-in pets need `CODEX_APP_PATH` when Codex is not in a usual location.
+At startup, the app checks which features the Wayland compositor provides.
+
+- **Hyprland** uses per-monitor work areas and global cursor tracking.
+- **Sway and other layer-shell desktops** use the area allocated by the compositor. Global cursor tracking is disabled.
+- **Without layer-shell**, pets share a regular window and track the pointer inside it. Window positions are stored separately from desktop positions.
+
+To send clicks to the window beneath a pet, enable **Pass clicks through pets** in Behavior.
+Use the tray or the IPC command above to turn it off again.
+
+Set Reduce Motion inside the app. Set `CODEX_APP_PATH` for built-in pets if Codex is installed outside the usual locations.
 
 ## Make yourself at home
 

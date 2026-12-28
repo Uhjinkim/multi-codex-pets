@@ -11,11 +11,11 @@ Scope {
 
   readonly property string petID: modelData
   readonly property var pet: app.petsByID[petID] ?? null
-  readonly property var saved: app.settings.pets[petID] ?? ({})
+  readonly property var saved: app.preferences.pets[petID] ?? ({})
   readonly property var session: app.assigned[petID] ?? null
   readonly property bool locked: saved.locked ?? false
-  readonly property bool walking: app.settings.mode === "walking" && !locked
-  readonly property real width: 80 * Logic.clamp(saved.scale ?? app.settings.scale, 0.5, 2)
+  readonly property bool walking: app.preferences.mode === "walking" && !locked
+  readonly property real width: 80 * Logic.clamp(saved.scale ?? app.preferences.scale, 0.5, 2)
   readonly property real height: width * Logic.CELL_HEIGHT / Logic.CELL_WIDTH
   property real x
   property real y
@@ -25,16 +25,16 @@ Scope {
   property string walkAnimation: "running-right"
   property var walkTarget: null
   readonly property string baseAnimation: {
-    if (app.settings.mode === "walking") return walking ? walkAnimation : "idle";
-    if (app.settings.mode === "manual") return app.settings.animation;
+    if (app.preferences.mode === "walking") return walking ? walkAnimation : "idle";
+    if (app.preferences.mode === "manual") return app.preferences.animation;
     return session
-      ? app.settings.sessionAnimations[session.activity] ?? Logic.ACTIVITY_ANIMATIONS[session.activity] : "idle";
+      ? app.preferences.sessionAnimations[session.activity] ?? Logic.ACTIVITY_ANIMATIONS[session.activity] : "idle";
   }
   readonly property string animation: gesture || baseAnimation
 
-  readonly property string cursorMode: saved.cursor ?? app.settings.cursor
-  readonly property bool tracksCursor: pet?.version === 2 && cursorMode !== "Off" && !dragging && !gesture
-    && !app.settings.reduceMotion && ["idle", "waiting", "waving"].includes(baseAnimation)
+  readonly property string cursorMode: saved.cursor ?? app.preferences.cursor
+  readonly property bool tracksCursor: app.cursorAvailable && pet?.version === 2 && cursorMode !== "Off" && !dragging && !gesture
+    && !app.preferences.reduceMotion && ["idle", "waiting", "waving"].includes(baseAnimation)
   property var shaken: Logic.createShakeTracker()
   property int lookDirection: -1
 
@@ -42,14 +42,22 @@ Scope {
   readonly property int column: lookDirection < 0 ? animator.frame : lookDirection % 8
 
   onWalkingChanged: if (walking) animator.randomize()  // pets should not march in step
-  onTracksCursorChanged: {
+  onTracksCursorChanged: resetGaze()
+  function resetGaze() {
     lookDirection = -1;
     shaken = Logic.createShakeTracker();
   }
   onWidthChanged: moveTo(x, y)
 
-  Component.onCompleted: {
-    if (saved.x !== undefined && saved.y !== undefined) return moveTo(saved.x, saved.y);
+  readonly property var savedX: app.windowed ? saved.windowX : saved.x
+  readonly property var savedY: app.windowed ? saved.windowY : saved.y
+  function position() {
+    return app.windowed ? { windowX: x, windowY: y } : { x, y };
+  }
+
+  Component.onCompleted: restorePosition()
+  function restorePosition() {
+    if (savedX !== undefined && savedY !== undefined) return moveTo(savedX, savedY);
     const index = app.shownIDs.indexOf(petID);
     const area = app.areas[0];
     if (area) moveTo(area.x + area.width - width - 80 - index * (width + 22),
@@ -61,8 +69,10 @@ Scope {
     function onAreasChanged() {
       // Return to the saved place when its monitor comes back.
       if (state.dragging) return;
-      if (state.walking) state.moveTo(state.x, state.y);
-      else state.moveTo(state.saved.x ?? state.x, state.saved.y ?? state.y);
+      if (state.walking && state.walkTarget) {
+        state.walkTarget = null;
+        state.moveTo(state.x, state.y);
+      } else state.restorePosition();
     }
   }
 
@@ -77,7 +87,7 @@ Scope {
   function settle(newX: real, newY: real) {
     moveTo(newX, newY);
     walkTarget = null;
-    app.changePet(petID, { x, y });
+    app.changePet(petID, position());
   }
 
   function moveToArea(area) {
@@ -113,11 +123,11 @@ Scope {
     id: animator
     animation: state.animation
     paused: state.lookDirection >= 0
-    reduceMotion: state.app.settings.reduceMotion
+    reduceMotion: state.app.preferences.reduceMotion
   }
 
   SoundPlayer {
     id: clickPlayer
-    volume: state.app.petVolume(state.petID) * state.app.settings.clickVolume
+    volume: state.app.petVolume(state.petID) * state.app.preferences.clickVolume
   }
 }

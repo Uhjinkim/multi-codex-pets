@@ -366,9 +366,12 @@ reading keeps incremental cursors and releases temporary JSON objects per line.
 
 ## Linux Version
 
-`quickshell/` is a QML port for Hyprland, written against Quickshell 0.3.2. It shares no Swift code:
+`quickshell/` is a QML port for Wayland, written against Quickshell 0.3.2. It shares no Swift code:
 
-- `shell.qml` holds the state and windows. One transparent overlay per monitor draws every pet.
+- `shell.qml` holds the state and windows. `backend.py display` probes the Wayland registry
+  before any panels are created. The Hyprland adapter supplies monitor insets and enables cursor IPC.
+  Other layer-shell compositors size the overlays around exclusive zones. Without layer-shell,
+  `PetStage.qml` runs in a regular window with separate local coordinates.
 - `logic.js` ports the Swift models. Qt's JavaScript engine lacks newer functions such as
   `flatMap`; a test rejects them.
 - `backend.py` (standard library only) reads sessions, pets, sounds, and Hyprland's cursor position.
@@ -399,6 +402,7 @@ swift test
 ./script/build_and_run.sh --verify
 python3 -m unittest discover -s quickshell   # Linux version
 node --test quickshell/test_logic.mjs
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input quickshell/tests
 ```
 
 Do not commit generated build output, app bundles, or personal pet assets.

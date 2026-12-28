@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Fusion
 import QtQuick.Layouts
@@ -10,10 +11,14 @@ SettingsPage {
   required property string petID
   property string animation: "idle"
   readonly property var pet: app.petsByID[petID]
+  readonly property Flickable viewport: contentItem as Flickable
   readonly property var look: {
-    if (!gaze.checked || !pointer.hovered || app.settings.reduceMotion) return null;
-    const point = sprite.mapFromItem(area, pointer.point.position.x, pointer.point.position.y);
-    return Logic.lookFrame(point.x - sprite.width / 2, point.y - sprite.height / 2, sprite.width / 4);
+    if (!viewport || !gaze.checked || !pointer.hovered || app.preferences.reduceMotion) return null;
+    const point = pointer.point.position;
+    const center = sprite.mapToItem(viewport.contentItem, sprite.width / 2, sprite.height / 2);
+    const origin = viewport.mapToItem(pointer.parent, 0, 0);
+    return Logic.lookFrame(point.x - origin.x + viewport.contentX - center.x,
+      point.y - origin.y + viewport.contentY - center.y, 4);
   }
 
   function tr(key: string, ...values): string { return app.tr(key, ...values); }
@@ -22,24 +27,31 @@ SettingsPage {
     id: animator
     animation: gaze.checked ? "idle" : page.animation
     paused: page.look !== null
-    reduceMotion: page.app.settings.reduceMotion
+    reduceMotion: page.app.preferences.reduceMotion
   }
 
   Heading { text: page.tr("Animations for %@", page.app.petName(page.petID)) }
   Note { text: page.tr("Select an animation to preview. Your desktop pet stays unchanged.") }
   CheckBox {
     id: gaze
+    objectName: "previewGaze"
     visible: page.pet.version === 2
     text: page.tr("Preview Cursor Tracking")
   }
   ReduceMotion { app: page.app }
   Item {
-    id: area
     Layout.fillWidth: true
     implicitHeight: 260
-    HoverHandler { id: pointer }
+    // Keep tracking when the pointer crosses the short preview strip onto a control.
+    HoverHandler {
+      id: pointer
+      parent: page.Window.contentItem
+      enabled: gaze.checked && page.visible && !page.app.preferences.reduceMotion
+      blocking: false
+    }
     PetSprite {
       id: sprite
+      objectName: "previewSprite"
       anchors.centerIn: parent
       width: 144
       height: 156

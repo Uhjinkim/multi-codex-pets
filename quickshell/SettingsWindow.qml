@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Fusion
 import QtQuick.Layouts
@@ -36,7 +37,7 @@ FloatingWindow {
       Label {
         Layout.fillWidth: true
         visible: text !== ""
-        text: [window.app.settingsError, window.app.notice].filter(Boolean).join("\n")
+        text: [window.app.settingsError, window.app.loadError, window.app.notice].filter(Boolean).join("\n")
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
         color: "#d04040"

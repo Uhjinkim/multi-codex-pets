@@ -9,7 +9,7 @@ ColumnLayout {
   property string kind  // empty shows every service
   property bool showsDetails: false
   property string chosenPet
-  readonly property var routing: app.settings.routing
+  readonly property var routing: app.preferences.routing
   // Choosing a session for one pet does not change the routing until a session is picked.
   readonly property string mode: app.requestedPet ? "perPet" : routing.mode
   readonly property string petID: app.requestedPet
@@ -115,7 +115,7 @@ ColumnLayout {
       }
     }
     Button {
-      visible: page.app.settings.mode !== "sessions"
+      visible: page.app.preferences.mode !== "sessions"
       text: page.tr("Enable Session Mode")
       onClicked: page.app.setMode("sessions")
     }

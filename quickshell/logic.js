@@ -39,6 +39,7 @@ const DEFAULTS = {
   scale: 1,
   cursor: "Always",
   reduceMotion: false,
+  clickThrough: false,
   routing: { mode: "automatic", single: null, perPet: {} },
   sessionAnimations: {},
   alerts: true,
@@ -53,6 +54,12 @@ const DEFAULTS = {
 
 // Strings that the macOS app does not have.
 const KOREAN = {
+  "Tray unavailable. Install PyGObject and libdbusmenu-glib.": "트레이를 사용할 수 없습니다. PyGObject와 libdbusmenu-glib을 설치하세요.",
+  "Pass clicks through pets": "펫을 통과해 클릭",
+  "Use Settings or the tray to enable pet interaction again.": "설정 창이나 트레이에서 펫 클릭을 다시 켤 수 있습니다.",
+  "Could not load pets. Check Python and the pet folder, then refresh.": "펫을 불러오지 못했습니다. Python과 펫 폴더를 확인한 후 새로고침하세요.",
+  "Cursor tracking is limited to the pet window.": "펫 창 안에서만 커서를 추적할 수 있습니다.",
+  "Global cursor tracking is unavailable on this desktop.": "이 데스크톱에서는 전역 커서 추적을 사용할 수 없습니다.",
   "Reduce Motion": "동작 줄이기",
   "The app for this session was not found.": "이 세션의 앱을 찾을 수 없습니다.",
   "The settings file is damaged, so changes will not be saved: %@":
@@ -79,12 +86,82 @@ function parseStrings(source) {
   return table;
 }
 
-/// Throws when the file exists but is not a settings object, so it is never overwritten.
+function record(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function bounded(value, low, high, fallback) {
+  return Number.isFinite(value) ? clamp(value, low, high) : fallback;
+}
+
+function cursorMode(value) {
+  return ["Off", "Always", "When Shaken"].includes(value);
+}
+
+function petPreferences(value) {
+  const pet = {};
+  if (typeof value.name === "string") pet.name = value.name;
+  for (const key of ["locked", "muted"])
+    if (typeof value[key] === "boolean") pet[key] = value[key];
+  if (Number.isFinite(value.x) && Number.isFinite(value.y)) {
+    pet.x = value.x;
+    pet.y = value.y;
+  }
+  if (Number.isFinite(value.windowX) && Number.isFinite(value.windowY)) {
+    pet.windowX = value.windowX;
+    pet.windowY = value.windowY;
+  }
+  if (Number.isFinite(value.volume)) pet.volume = clamp(value.volume, 0, 1);
+  if (Number.isFinite(value.scale)) pet.scale = clamp(value.scale, 0.5, 2);
+  if (cursorMode(value.cursor)) pet.cursor = value.cursor;
+  const label = value.label;
+  if (record(label)) {
+    pet.label = {
+      position: ["Above Pet", "Below Pet"].includes(label.position) ? label.position : "Hidden",
+      size: Math.round(bounded(label.size, 9, 28, 12)),
+      opacity: bounded(label.opacity, 0, 1, 0.65),
+    };
+    for (const key of ["color", "background"])
+      if (typeof label[key] === "string" && /^#[0-9a-f]{6}$/i.test(label[key])) pet.label[key] = label[key];
+  }
+  const direction = value.direction;
+  if (typeof direction?.hash === "string" && validCells(direction.cells)) pet.direction = direction;
+  return pet;
+}
+
+/// Reject unreadable documents. Repair individual fields without discarding other preferences.
 function parseSettings(source) {
   const saved = source.trim() ? JSON.parse(source) : {};
-  if (saved === null || typeof saved !== "object" || Array.isArray(saved)) throw new Error("not an object");
-  const settings = Object.assign({}, DEFAULTS, saved);
-  settings.routing = Object.assign({}, DEFAULTS.routing, saved.routing);
+  if (!record(saved)) throw new Error("not an object");
+  const settings = Object.assign({}, DEFAULTS, {
+    routing: { mode: "automatic", single: null, perPet: {} }, pets: {}, sessionAnimations: {},
+  });
+  for (const key of Object.keys(DEFAULTS))
+    if (typeof DEFAULTS[key] === "boolean" && typeof saved[key] === "boolean") settings[key] = saved[key];
+  if (Array.isArray(saved.selected) && saved.selected.every(id => typeof id === "string"))
+    settings.selected = [...new Set(saved.selected)];
+  if (["sessions", "walking", "manual"].includes(saved.mode)) settings.mode = saved.mode;
+  const animations = Object.keys(ANIMATIONS);
+  const activities = Object.keys(ACTIVITY_ANIMATIONS);
+  if (animations.includes(saved.animation)) settings.animation = saved.animation;
+  if (cursorMode(saved.cursor)) settings.cursor = saved.cursor;
+  settings.scale = bounded(saved.scale, 0.5, 2, DEFAULTS.scale);
+  settings.cooldown = Math.round(bounded(saved.cooldown, 0, 60, DEFAULTS.cooldown));
+  for (const key of ["alertVolume", "clickVolume"]) settings[key] = bounded(saved[key], 0, 1, DEFAULTS[key]);
+  if (Array.isArray(saved.notify)) settings.notify = saved.notify.filter(key => activities.includes(key));
+  for (const key of activities)
+    if (animations.includes(saved.sessionAnimations?.[key])) settings.sessionAnimations[key] = saved.sessionAnimations[key];
+  const routing = saved.routing;
+  if (record(routing)) {
+    if (["single", "perPet"].includes(routing.mode)) settings.routing.mode = routing.mode;
+    if (typeof routing.single === "string") settings.routing.single = routing.single;
+    if (record(routing.perPet))
+      for (const [id, session] of Object.entries(routing.perPet))
+        if (typeof session === "string") settings.routing.perPet[id] = session;
+  }
+  if (record(saved.pets))
+    for (const [id, value] of Object.entries(saved.pets))
+      if (record(value) && id !== "__proto__") settings.pets[id] = petPreferences(value);
   return settings;
 }
 
@@ -245,7 +322,8 @@ function flipCell(cells, index) {
 }
 
 function validCells(cells) {
-  return Array.isArray(cells) && cells.length === 32 && new Set(cells.map(cell => cell.source)).size === 32
+  return Array.isArray(cells) && cells.length === 32 && cells.every(cell => record(cell) && typeof cell.mirrored === "boolean")
+    && new Set(cells.map(cell => cell.source)).size === 32
     && cells.every((cell, i) => Number.isInteger(cell.source) && cell.source >= 0 && cell.source < 32
       && (i < 16) === (cell.source < 16));
 }

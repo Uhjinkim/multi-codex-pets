@@ -130,3 +130,33 @@ test("only functions of Qt's JavaScript engine are used", () => {
     assert.doesNotMatch(readFileSync(new URL(file, folder), "utf8"),
       /\.(flatMap|flat|matchAll|replaceAll|fromEntries|at|findLast|toSorted)\(/, file);
 });
+
+test("invalid settings fields cannot break rendering or routing", () => {
+  assert.deepEqual(logic.parseSettings('{"pets":null,"selected":42}'), logic.DEFAULTS);
+  const saved = logic.parseSettings(JSON.stringify({
+    mode: "bad", animation: "constructor", cursor: "never", muted: "yes", scale: 20,
+    clickVolume: -4, cooldown: 150, selected: ["a", "a"], notify: ["Completed", null],
+    routing: { mode: "perPet", single: {}, perPet: { a: "valid", b: 3 } },
+    sessionAnimations: { Failed: "bad", Completed: "idle" },
+    pets: { a: { x: 12, y: null, volume: -1, locked: 1, cursor: "Always",
+      label: { size: 100, opacity: -1, color: "bad" },
+      direction: { hash: "old", cells: Array(32).fill(null) } }, b: null },
+  }));
+  assert.deepEqual([saved.mode, saved.animation, saved.cursor, saved.muted], ["sessions", "idle", "Always", false]);
+  assert.deepEqual([saved.scale, saved.clickVolume, saved.cooldown], [2, 0, 60]);
+  assert.deepEqual(saved.selected, ["a"]);
+  assert.deepEqual(saved.notify, ["Completed"]);
+  assert.deepEqual(saved.routing, { mode: "perPet", single: null, perPet: { a: "valid" } });
+  assert.deepEqual(saved.sessionAnimations, { Completed: "idle" });
+  assert.deepEqual(saved.pets, { a: { volume: 0, cursor: "Always",
+    label: { size: 28, opacity: 0, position: "Hidden" } } });
+});
+
+test("window positions, desktop positions and direction edits survive a restart", () => {
+  const pet = { x: -750, y: 12, windowX: 123, windowY: 5, locked: false,
+    direction: { hash: "sheet", cells: logic.flipCell(logic.originalCells(), 3) } };
+  const saved = logic.parseSettings(JSON.stringify({ pets: { pet }, clickThrough: true, selected: [] }));
+  assert.deepEqual(saved.pets.pet, pet);
+  assert.deepEqual(saved.selected, []);
+  assert.equal(saved.clickThrough, true);
+});

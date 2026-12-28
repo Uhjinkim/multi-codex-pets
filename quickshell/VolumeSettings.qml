@@ -10,19 +10,19 @@ ColumnLayout {
 
   CheckBox {
     text: volumes.app.tr("Mute All Pets")
-    checked: volumes.app.settings.muted
+    checked: volumes.app.preferences.muted
     onToggled: volumes.app.setMutedAll(checked)
   }
   Level {
-    enabled: !volumes.app.settings.muted
+    enabled: !volumes.app.preferences.muted
     text: volumes.app.tr("Click Volume")
-    value: volumes.app.settings.clickVolume
+    value: volumes.app.preferences.clickVolume
     onMoved: value => volumes.app.change({ clickVolume: value })
   }
   Level {
-    enabled: !volumes.app.settings.muted
+    enabled: !volumes.app.preferences.muted
     text: volumes.app.tr("Alert Volume")
-    value: volumes.app.settings.alertVolume
+    value: volumes.app.preferences.alertVolume
     onMoved: value => volumes.app.change({ alertVolume: value })
   }
 }

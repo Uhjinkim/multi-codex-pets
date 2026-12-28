@@ -5,6 +5,6 @@ import QtQuick.Controls.Fusion
 CheckBox {
   required property var app
   text: app.tr("Reduce Motion")
-  checked: app.settings.reduceMotion
+  checked: app.preferences.reduceMotion
   onToggled: app.change({ reduceMotion: checked })
 }

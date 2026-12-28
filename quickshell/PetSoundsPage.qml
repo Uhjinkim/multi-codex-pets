@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Fusion
 import QtQuick.Dialogs
@@ -11,9 +12,9 @@ SettingsPage {
   property string pool  // empty edits the default alert pool
   property string addingRole: "click"
   readonly property var pet: app.petsByID[petID]
-  readonly property var saved: app.settings.pets[petID] ?? ({})
+  readonly property var saved: app.preferences.pets[petID] ?? ({})
   readonly property var alertNames: Logic.alertSounds(pet, pool).map(sound => sound.name)
-  readonly property bool muted: app.settings.muted || (saved.muted ?? false)
+  readonly property bool muted: app.preferences.muted || (saved.muted ?? false)
   readonly property string poolTitle: pool === Logic.ORCA_MESSAGE ? "Orca message sent" : pool || "Default alerts"
 
   function tr(key: string, ...values): string { return app.tr(key, ...values); }
@@ -60,7 +61,7 @@ SettingsPage {
     app: page.app
   }
   Note {
-    visible: page.app.settings.muted
+    visible: page.app.preferences.muted
     text: page.tr("All pet sounds are muted. Unmute in Global Volume to hear this pet.")
   }
 

@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Fusion
 import QtQuick.Layouts
@@ -6,7 +7,7 @@ import "logic.js" as Logic
 SettingsPage {
   id: page
   required property var app
-  readonly property var settings: app.settings
+  readonly property var settings: app.preferences
   readonly property var animations: Object.entries(Logic.ANIMATIONS)
     .map(([value, animation]) => ({ text: tr(animation.name), value }))
 
@@ -75,6 +76,7 @@ SettingsPage {
 
   Heading { text: page.tr("Pet Appearance") }
   Field {
+    visible: page.app.cursorAvailable
     text: page.tr("Default cursor tracking for V2 pets")
     options: ["Off", "Always", "When Shaken"].map(mode => ({ text: page.tr(mode), value: mode }))
     value: page.settings.cursor
@@ -84,7 +86,22 @@ SettingsPage {
   Note {
     text: page.tr("Looks while idle, waiting for input, or completed. Generating, review, failure, dragging, and Reduce Motion take priority.")
   }
+  Note {
+    visible: !page.app.globalCursor
+    text: page.app.windowed ? page.tr("Cursor tracking is limited to the pet window.")
+      : page.tr("Global cursor tracking is unavailable on this desktop.")
+  }
   ReduceMotion { app: page.app }
+  CheckBox {
+    visible: !page.app.windowed
+    text: page.tr("Pass clicks through pets")
+    checked: page.settings.clickThrough
+    onToggled: page.app.change({ clickThrough: checked })
+  }
+  Note {
+    visible: !page.app.windowed && page.settings.clickThrough
+    text: page.tr("Use Settings or the tray to enable pet interaction again.")
+  }
   Level {
     text: page.tr("Shared Pet Size")
     from: 0.5; to: 2; stepSize: 0.05

@@ -1,4 +1,5 @@
 """python3 -m unittest discover -s quickshell"""
+import io
 import json
 import os
 import socket
@@ -175,6 +176,47 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(size(b"VP8X", b"\0" * 4 + little(1535, 3) + little(2287, 3)), (1536, 2288))
         self.assertEqual(size(b"VP8L", b"\x2f" + little(1535 | 1871 << 14, 4)), (1536, 1872))
         self.assertEqual(size(b"VP8 ", b"\0" * 6 + little(1536, 2) + little(1872, 2)), (1536, 1872))
+
+    def test_display_uses_registry_and_live_socket_not_desktop_name(self):
+        layer = "zwlr_layer_shell_v1"
+        with mock.patch.object(backend, "wayland_globals") as registry, \
+                mock.patch.dict(os.environ, XDG_RUNTIME_DIR=str(self.root), HYPRLAND_INSTANCE_SIGNATURE="test"):
+            registry.return_value = set()
+            self.assertEqual(backend.display_mode(), "window")
+            registry.return_value = {layer, "hyprland_surface_manager_v1"}
+            self.assertEqual(backend.display_mode(), "layer")
+            path = backend.hypr_socket()
+            path.parent.mkdir(parents=True)
+            with socket.socket(socket.AF_UNIX) as server:
+                server.bind(str(path))
+                self.assertEqual(backend.display_mode(), "hyprland")
+                registry.return_value = {layer}
+                self.assertEqual(backend.display_mode(), "layer")
+
+    def test_wayland_registry_round_trip(self):
+        def event(sender, payload):
+            return struct.pack("=II", sender, (len(payload) + 8) << 16) + payload
+        name = b"zwlr_layer_shell_v1\0"
+        data = event(2, struct.pack("=II", 5, len(name)) + name + struct.pack("=I", 4))
+        data += event(3, struct.pack("=I", 7))
+        with mock.patch.object(socket, "socket") as factory:
+            client = factory.return_value.__enter__.return_value
+            client.makefile.return_value = io.BytesIO(data)
+            self.assertEqual(backend.wayland_globals(), {"zwlr_layer_shell_v1"})
+            client.makefile.return_value = io.BytesIO(data[:-1])
+            with self.assertRaises(EOFError):
+                backend.wayland_globals()
+
+    def test_cursor_slows_down_when_stationary_and_resumes_on_movement(self):
+        with mock.patch.object(backend, "hypr_socket", return_value="test"), \
+                mock.patch.object(socket, "socket") as factory, \
+                mock.patch.object(backend.time, "monotonic", side_effect=[0, 0, 1, 1.1]), \
+                mock.patch.object(backend.time, "sleep", side_effect=[None, None, StopIteration]) as sleep, \
+                mock.patch("builtins.print"):
+            factory.return_value.__enter__.return_value.recv.side_effect = [b"1,2", b"1,2", b"1,3"]
+            with self.assertRaises(StopIteration):
+                backend.cursor()
+            self.assertEqual(sleep.call_args_list, [mock.call(1 / 30), mock.call(0.125), mock.call(1 / 30)])
 
     def test_cursor_reads_hyprland_socket(self):
         with tempfile.TemporaryDirectory(dir="/tmp") as runtime:  # socket paths must be short

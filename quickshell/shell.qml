@@ -1,16 +1,14 @@
-//@ pragma UseQApplication
-// The tray icon falls back to Qt Widgets on some desktops.
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import "logic.js" as Logic
 
 ShellRoot {
   id: root
 
-  property var settings: Logic.parseSettings("")
+  property var preferences: Logic.parseSettings("")
+  property string loadError
   property string settingsError
   property string notice  // last failed action, shown in the settings window
   property var pets: []
@@ -36,29 +34,68 @@ ShellRoot {
   property var translations: ({})
 
   readonly property var petsByID: pets.reduce((table, pet) => Object.assign(table, { [pet.id]: pet }), {})
-  readonly property var selectedIDs: settings.selected ?? pets.slice(0, 2).map(pet => pet.id)
-  // Strings only notify when they really change, which keeps pets alive across settings edits.
+  readonly property var selectedIDs: preferences.selected ?? pets.slice(0, 2).map(pet => pet.id)
+  // Strings only notify when they really change, which keeps pets alive across preferences edits.
   readonly property string shownKey: JSON.stringify(
     petsHidden ? [] : pets.map(pet => pet.id).filter(id => selectedIDs.includes(id)))
   readonly property var shownIDs: JSON.parse(shownKey)
-  readonly property var assigned: Logic.assignSessions(settings.routing, shownIDs, sessions)
+  readonly property var assigned: Logic.assignSessions(preferences.routing, shownIDs, sessions)
   readonly property var petStates: Array.from(petVariants.instances)
 
-  // Free space on each monitor in global logical coordinates, without bars.
-  readonly property string areasKey: JSON.stringify(Array.from(Quickshell.screens).map(screen => {
-    const [left, top, right, bottom] = Hyprland.monitorFor(screen)?.lastIpcObject?.reserved ?? [0, 0, 0, 0];
-    return {
-      name: screen.name, x: screen.x + left, y: screen.y + top,
-      width: screen.width - left - right, height: screen.height - top - bottom,
-    };
-  }))
+  property string displayMode
+  readonly property bool windowed: displayMode === "window"
+  readonly property bool globalCursor: displayMode === "hyprland"
+  readonly property bool cursorAvailable: globalCursor || windowed
+  readonly property var windowArea: ({
+    name: "Multi Codex Pets", x: 0, y: 0,
+    width: petWindow.item?.width || 640, height: petWindow.item?.height || 480,
+  })
+
+  // Generic layers use the compositor's configured usable size. Hyprland supplies
+  // exact insets, allowing global coordinates even across mixed-scale outputs.
+  readonly property string areasKey: JSON.stringify(windowed ? [windowArea] :
+    Array.from(Quickshell.screens).map(screen => {
+      const [left, top, right, bottom] = hyprAreas.item?.reserved(screen) ?? [0, 0, 0, 0];
+      const panel = displayMode === "layer"
+        ? Array.from(overlays.instances).find(item => item.modelData === screen) : null;
+      return {
+        name: screen.name, x: screen.x + left, y: screen.y + top,
+        width: panel?.width || screen.width - left - right,
+        height: panel?.height || screen.height - top - bottom,
+      };
+    }))
   readonly property var areas: JSON.parse(areasKey)
 
-  readonly property bool watchesMessages: settings.orcaMessages && settings.mode !== "manual"
+  LazyLoader {
+    id: hyprAreas
+    source: Qt.resolvedUrl("HyprlandAreas.qml")
+    active: root.globalCursor
+  }
+
+  Process {
+    id: displayProbe
+    command: ["python3", root.backendPath, "display"]
+    onRunningChanged: if (!running) Qt.callLater(() => {
+      if (!root.displayMode) {
+        root.displayMode = "window";
+        petLoader.failed();
+      }
+    })
+    stdout: StdioCollector {
+      onStreamFinished: {
+        const mode = text.trim();
+        root.displayMode = Qt.platform.pluginName.startsWith("wayland") && ["hyprland", "layer"].includes(mode)
+          ? mode : "window";
+        root.refreshPets();
+      }
+    }
+  }
+
+  readonly property bool watchesMessages: preferences.orcaMessages && preferences.mode !== "manual"
     && shownIDs.length > 0 && !detectionFailed
   // Alerts start over from the current state whenever one of these changes.
   readonly property string alertContext: JSON.stringify(
-    [settings.mode, settings.alerts, settings.orcaMessages, settings.muted, settings.notify, shownKey])
+    [preferences.mode, preferences.alerts, preferences.orcaMessages, preferences.muted, preferences.notify, shownKey])
 
   function tr(key: string, ...values): string {
     let index = 0;
@@ -66,19 +103,19 @@ ShellRoot {
   }
 
   function change(values) {
-    settings = Object.assign({}, settings, values);
+    preferences = Object.assign({}, preferences, values);
     if (!settingsError) saveTimer.restart();
   }
 
   function changePet(id: string, values) {
-    const pet = Object.assign({}, settings.pets[id], values);
-    change({ pets: Object.assign({}, settings.pets, { [id]: pet }) });
+    const pet = Object.assign({}, preferences.pets[id], values);
+    change({ pets: Object.assign({}, preferences.pets, { [id]: pet }) });
   }
 
   /// Walking pets only have a position to keep when they go away.
   function rememberPositions() {
-    const saved = Object.assign({}, settings.pets);
-    for (const pet of petStates) saved[pet.petID] = Object.assign({}, saved[pet.petID], { x: pet.x, y: pet.y });
+    const saved = Object.assign({}, preferences.pets);
+    for (const pet of petStates) saved[pet.petID] = Object.assign({}, saved[pet.petID], pet.position());
     change({ pets: saved });
   }
 
@@ -105,8 +142,8 @@ ShellRoot {
   /// Choosing sessions turns session mode on, except that walking pets keep walking.
   function route(values) {
     change({
-      routing: Object.assign({}, settings.routing, values),
-      mode: settings.mode === "walking" ? "walking" : "sessions",
+      routing: Object.assign({}, preferences.routing, values),
+      mode: preferences.mode === "walking" ? "walking" : "sessions",
     });
   }
 
@@ -123,7 +160,7 @@ ShellRoot {
   }
 
   function petName(id: string): string {
-    return settings.pets[id]?.name || petsByID[id]?.name || id;
+    return preferences.pets[id]?.name || petsByID[id]?.name || id;
   }
 
   function sessionName(session): string {
@@ -131,13 +168,13 @@ ShellRoot {
   }
 
   function petVolume(id: string): real {
-    const pet = settings.pets[id];
-    return settings.muted || pet?.muted ? 0 : pet?.volume ?? 1;
+    const pet = preferences.pets[id];
+    return preferences.muted || pet?.muted ? 0 : pet?.volume ?? 1;
   }
 
   /// The saved frame arrangement, unless the sheet was replaced since.
   function petCells(id: string): var {
-    const saved = settings.pets[id]?.direction;
+    const saved = preferences.pets[id]?.direction;
     return saved && saved.hash === petsByID[id]?.hash && Logic.validCells(saved.cells) ? saved.cells : null;
   }
 
@@ -177,7 +214,9 @@ ShellRoot {
   }
 
   function refreshPets() {
-    petLoader.running = true;
+    if (!displayMode) return;
+    if (petLoader.running) petLoader.pending = true;
+    else petLoader.running = true;
   }
 
   /// Runs backend edits one after another, then reloads the pets.
@@ -192,17 +231,17 @@ ShellRoot {
   }
 
   function evaluateAlerts(senders) {
-    const enabled = settings.mode !== "manual" && settings.alerts && !settings.muted
+    const enabled = preferences.mode !== "manual" && preferences.alerts && !preferences.muted
       && shownIDs.length > 0 && !detectionFailed;
     if (!enabled) {
       alerts.reset();
       return;
     }
     const now = Date.now() / 1000;
-    for (const id of alerts.notifier.changed(assigned, settings.notify, settings.cooldown, now))
+    for (const id of alerts.notifier.changed(assigned, preferences.notify, preferences.cooldown, now))
       alerts.add(id, assigned[id].activity);
-    if (settings.orcaMessages)
-      for (const id of alerts.notifier.messages(assigned, senders, settings.cooldown, now))
+    if (preferences.orcaMessages)
+      for (const id of alerts.notifier.messages(assigned, senders, preferences.cooldown, now))
         alerts.add(id, Logic.ORCA_MESSAGE);
   }
 
@@ -221,7 +260,7 @@ ShellRoot {
 
     function add(id: string, key: string) {
       const urls = Logic.alertSounds(root.petsByID[id], key).map(sound => sound.url);
-      if (!urls.length || !root.petVolume(id) || !root.settings.alertVolume) return;
+      if (!urls.length || !root.petVolume(id) || !root.preferences.alertVolume) return;
       const message = key === Logic.ORCA_MESSAGE;
       queue = [...queue.filter(item => item.id !== id || item.message !== message), { id, message, urls }];
       if (!playing) next();
@@ -249,7 +288,7 @@ ShellRoot {
 
   SoundPlayer {
     id: alertPlayer
-    volume: root.settings.alertVolume * root.petVolume(alerts.playing)
+    volume: root.preferences.alertVolume * root.petVolume(alerts.playing)
     onFinished: alerts.next()
   }
 
@@ -257,7 +296,7 @@ ShellRoot {
     property string petID
     property string role: "click"
     property string url
-    volume: root.petVolume(petID) * (role === "click" ? root.settings.clickVolume : root.settings.alertVolume)
+    volume: root.petVolume(petID) * (role === "click" ? root.preferences.clickVolume : root.preferences.alertVolume)
     onFinished: url = ""
 
     function toggle(newPet: string, newURL: string, newRole: string) {
@@ -292,41 +331,74 @@ ShellRoot {
   Timer {
     id: saveTimer
     interval: 300
-    onTriggered: settingsFile.setText(JSON.stringify(root.settings, null, 2))
+    onTriggered: settingsFile.setText(JSON.stringify(root.preferences, null, 2))
   }
 
   Component.onCompleted: {
     if (Qt.locale().name.startsWith("ko"))
       translations = Object.assign(Logic.parseStrings(koreanFile.text()), Logic.KOREAN);
     try {
-      settings = Logic.parseSettings(settingsFile.text());
+      preferences = Logic.parseSettings(settingsFile.text());
     } catch (error) {
       settingsError = tr("The settings file is damaged, so changes will not be saved: %@", settingsPath);
       console.error(settingsError, error);
     }
-    Hyprland.refreshMonitors();
-    refreshPets();
+    displayProbe.running = true;
   }
 
   Component.onDestruction: {
     if (saveTimer.running) {
       settingsFile.blockWrites = true;
-      settingsFile.setText(JSON.stringify(settings, null, 2));
+      settingsFile.setText(JSON.stringify(preferences, null, 2));
     }
   }
 
   Process {
     id: petLoader
     property bool loadedOnce: false
+    property bool pending: false
+    property bool startedHelper: false
+    onStarted: startedHelper = true
     command: ["python3", root.backendPath, "pets"]
+
+    function failed() {
+      root.loadError = root.tr("Could not load pets. Check Python and the pet folder, then refresh.");
+      if (!loadedOnce) root.openSettings(0);
+    }
+
+    stderr: SplitParser { onRead: line => console.warn("Pet loader:", line) }
     stdout: StdioCollector {
       onStreamFinished: {
-        if (!text) return;
-        const result = JSON.parse(text);
+        let result;
+        try {
+          result = JSON.parse(text);
+          if (!Array.isArray(result.pets)) throw new Error("Missing pet list");
+        } catch (error) {
+          petLoader.failed();
+          return;
+        }
+        const ids = result.pets.map(pet => pet.id);
+        root.menu = null;
+        if (root.sheet && !ids.includes(root.sheet.petID)) root.sheet = null;
+        if (!ids.includes(root.requestedPet)) root.requestedPet = "";
+        if (!ids.includes(root.preview.petID)) root.preview.stopPreview();
+        root.loadError = "";
         root.petFolder = result.folder;
         root.pets = result.pets;
         if (!petLoader.loadedOnce && !root.shownIDs.length) root.openSettings(0);
         petLoader.loadedOnce = true;
+      }
+    }
+    onExited: code => { if (code !== 0) failed(); }
+    onRunningChanged: {
+      if (running) {
+        startedHelper = false;
+        return;
+      }
+      if (!startedHelper) failed();
+      if (pending) {
+        pending = false;
+        Qt.callLater(root.refreshPets);
       }
     }
   }
@@ -406,10 +478,20 @@ ShellRoot {
     onTriggered: sessionWatcher.running = true
   }
 
+  function resetGaze() {
+    for (const pet of petStates) pet.resetGaze();
+  }
+
   Process {
     id: cursorWatcher
+    readonly property bool wanted: root.globalCursor && root.petStates.some(pet => pet.tracksCursor)
     command: ["python3", root.backendPath, "cursor"]
-    running: root.petStates.some(pet => pet.tracksCursor)
+    running: wanted && !cursorRetry.running
+    onRunningChanged: {
+      if (running) return;
+      root.resetGaze();
+      if (wanted) cursorRetry.restart();
+    }
     stdout: SplitParser {
       onRead: line => {
         const [x, y] = line.split(" ").map(Number);
@@ -418,13 +500,9 @@ ShellRoot {
     }
   }
 
-  Connections {
-    target: Hyprland
-    function onRawEvent(event) {
-      // Bars change the free space when they appear or disappear.
-      if (["openlayer", "closelayer", "monitoradded", "configreloaded"].includes(event.name))
-        Hyprland.refreshMonitors();
-    }
+  Timer {
+    id: cursorRetry
+    interval: 2000
   }
 
   IpcHandler {
@@ -445,7 +523,7 @@ ShellRoot {
     property real last: 0
     interval: 33
     repeat: true
-    running: root.settings.mode === "walking" && root.petStates.some(pet => !pet.locked)
+    running: root.preferences.mode === "walking" && root.petStates.some(pet => !pet.locked)
     onRunningChanged: last = 0
     onTriggered: {
       const now = Date.now() / 1000;
@@ -457,7 +535,8 @@ ShellRoot {
 
   // Every monitor draws all pets at global positions, so a pet can be dragged across monitors.
   Variants {
-    model: Quickshell.screens
+    id: overlays
+    model: root.displayMode && !root.windowed ? Quickshell.screens : []
 
     PanelWindow {
       id: overlay
@@ -467,7 +546,8 @@ ShellRoot {
       screen: modelData
       visible: root.shownIDs.length > 0
       color: "transparent"
-      exclusionMode: ExclusionMode.Ignore
+      exclusionMode: root.globalCursor ? ExclusionMode.Ignore : ExclusionMode.Normal
+      exclusiveZone: 0
       WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.namespace: "multi-codex-pets"
       anchors { left: true; right: true; top: true; bottom: true }
@@ -481,8 +561,9 @@ ShellRoot {
 
       Variants {
         id: petRegions
-        model: root.petStates
+        model: root.preferences.clickThrough ? [] : root.petStates
         Region {
+          shape: RegionShape.Ellipse
           required property var modelData
           x: Math.round(modelData.x - overlay.modelData.x)
           y: Math.round(modelData.y - overlay.modelData.y)
@@ -491,27 +572,42 @@ ShellRoot {
         }
       }
 
-      Repeater {
-        model: root.petStates
-        PetView {
-          app: root
-          screen: overlay.modelData
-        }
-      }
-
-      MouseArea {
+      PetStage {
         anchors.fill: parent
-        visible: overlay.showsMenu
-        acceptedButtons: Qt.AllButtons
-        onPressed: root.menu = null
+        app: root
+        area: overlay.modelData
       }
+    }
+  }
 
-      Loader {
-        active: overlay.showsMenu
-        sourceComponent: PetMenu {
-          app: root
-          x: Logic.clamp(root.menu.x, 0, overlay.width - width)
-          y: Logic.clamp(root.menu.y, 0, overlay.height - height)
+  // Without layer-shell the compositor owns window placement and pointer focus.
+  LazyLoader {
+    id: petWindow
+    active: root.windowed && root.shownIDs.length > 0
+    FloatingWindow {
+      title: "Multi Codex Pets"
+      implicitWidth: 640
+      implicitHeight: 480
+      minimumSize: Qt.size(320, 360)
+      color: "#24262d"
+      onClosed: Qt.callLater(() => root.setHidden(true))
+
+      PetStage {
+        anchors.fill: parent
+        app: root
+        area: root.windowArea
+        HoverHandler {
+          id: pointer
+          onHoveredChanged: if (!hovered) root.resetGaze()
+        }
+        Timer {
+          interval: 33
+          repeat: true
+          running: pointer.hovered && root.petStates.some(pet => pet.tracksCursor)
+          onTriggered: {
+            const point = pointer.point.position;
+            for (const pet of root.petStates) pet.lookAt(point.x, point.y);
+          }
         }
       }
     }
