@@ -27,6 +27,39 @@ curl -fL --retry 3 -o "$HOME/Downloads/MultiCodexPets.dmg" \
 업데이트할 때는 실행 중인 앱을 종료하고 새 버전으로 교체하세요.
 기존 펫, 소리, 설정은 유지됩니다.
 
+## Linux (Wayland)
+
+상단 바 메뉴에는 PyGObject와 libdbusmenu-glib이 필요합니다(Arch 패키지 `python-gobject`, `libdbusmenu-glib`).
+
+[`quickshell/`](quickshell)에 있는 Linux 버전은 [Quickshell](https://quickshell.org)용 QML로 작성했으며
+Wayland에서 바로 실행됩니다. 컴파일할 필요가 없습니다.
+Quickshell, Qt 6 Multimedia, Qt 6 Image Formats(WebP), Python 3.11 이상을 설치한 뒤 실행하세요.
+
+```bash
+git clone https://github.com/Uhjinkim/multi-codex-pets.git ~/multi-codex-pets
+mkdir -p ~/.config/quickshell
+ln -s ~/multi-codex-pets/quickshell ~/.config/quickshell/multi-codex-pets
+qs -c multi-codex-pets
+```
+
+펫을 우클릭하면 메뉴가 열립니다. 트레이 아이콘도 쓸 수 있습니다(Waybar 같은 트레이 표시 프로그램 필요).
+아래 명령은 Hyprland 단축키로 지정할 수 있습니다.
+
+```bash
+qs -c multi-codex-pets ipc call pets settings   # toggle, refresh, quit도 가능
+```
+
+시작할 때 Wayland 컴포지터의 지원 기능을 확인해 표시 방식을 선택합니다.
+
+- **Hyprland**에서는 모니터별 작업 영역과 전역 커서 위치를 사용합니다.
+- **Sway 등 Layer Shell 지원 환경**에서는 컴포지터가 할당한 영역에 펫을 표시합니다. 전역 커서 추적은 꺼집니다.
+- **Layer Shell을 사용할 수 없는 환경**에서는 일반 창에 펫을 표시하고 창 안에서만 커서를 추적합니다. 창 안의 위치와 데스크톱 위치는 따로 저장합니다.
+
+오버레이에서 펫을 클릭해도 아래 창에 입력을 전달하려면 동작 설정에서 **펫을 통과해 클릭**을 켜세요.
+다시 펫을 조작하려면 트레이나 위의 IPC 명령으로 설정을 열어 해제하세요.
+
+‘동작 줄이기’는 앱 안에서 설정합니다. Codex가 일반적인 위치에 없으면 기본 펫을 쓰기 위해 `CODEX_APP_PATH`를 지정하세요.
+
 ## 내 취향대로 사용하기
 
 - **펫 선택:** 여러 펫을 동시에 띄우고, 설치된 Codex의 기본 펫이나 직접 추가한

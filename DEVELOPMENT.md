@@ -398,6 +398,24 @@ leaves settings, pets, and sounds in place. The app and installer are unsigned.
 - Reduce Motion follows **Settings → Accessibility → Visual effects → Animation effects**.
 - CAF sounds must be uncompressed. Agents running inside WSL are not detected.
 
+## Linux Version
+
+`quickshell/` is a QML port for Wayland, written against Quickshell 0.3.2. It shares no Swift code:
+
+- `shell.qml` holds the state and windows. `backend.py display` probes the Wayland registry
+  before any panels are created. The Hyprland adapter supplies monitor insets and enables cursor IPC.
+  Other layer-shell compositors size the overlays around exclusive zones. Without layer-shell,
+  `PetStage.qml` runs in a regular window with separate local coordinates.
+- `logic.js` ports the Swift models. Qt's JavaScript engine lacks newer functions such as
+  `flatMap`; a test rejects them.
+- `backend.py` (standard library only) reads sessions, pets, sounds, and Hyprland's cursor position.
+- `ko.strings`, `agents`, and `icon.png` link to the macOS resources.
+
+Settings are saved in `${XDG_STATE_HOME:-~/.local/state}/multi-codex-pets/settings.json`.
+Built-in pets are read from `$CODEX_APP_PATH` or a `codex` folder in `/opt`, `/usr/lib`,
+`/usr/share`, `~/.local/share`, or `~/.local/opt`, and cached in `~/.cache/multi-codex-pets`.
+The Orca CLI is `$ORCA_CLI_COMMAND` or `orca-ide`; plain `orca` is the GNOME screen reader.
+
 ## Privacy
 
 This app has no telemetry or bundled user data. It reads local pet packages,
@@ -416,6 +434,9 @@ Before opening a pull request, run:
 swift format --in-place --recursive Package.swift Sources Tests
 swift test
 ./script/build_and_run.sh --verify
+python3 -m unittest discover -s quickshell   # Linux version
+node --test quickshell/test_logic.mjs
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input quickshell/tests
 ```
 
 Do not commit generated build output, app bundles, or personal pet assets.
