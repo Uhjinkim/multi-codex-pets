@@ -46,7 +46,10 @@ final class PetWindowController: NSWindowController, NSWindowDelegate {
 
     super.init(window: window)
     window.delegate = self
-    petView.onDragEnded = { [weak self] in self?.onFrameChanged?($0) }
+    petView.onDragEnded = { [weak self] frame in
+      self?.positionNameLabel()
+      self?.onFrameChanged?(frame)
+    }
     setScale(scale)
   }
 
@@ -107,12 +110,19 @@ final class PetWindowController: NSWindowController, NSWindowDelegate {
     updateNameLabel()
   }
 
-  func windowDidMove(_ notification: Notification) { positionNameLabel() }
+  func windowDidMove(_ notification: Notification) {
+    // The child window follows the pet during a drag. Refit it after the drop.
+    guard !petView.isDragging else { return }
+    positionNameLabel()
+  }
 
   private func positionNameLabel() {
     guard let window, let label = nameLabelWindow, label.parent != nil else { return }
     let screen = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? window.frame
-    label.setFrame(nameLabel.frame(pet: window.frame, size: label.frame.size, screen: screen), display: true)
+    let frame = nameLabel.frame(pet: window.frame, size: label.frame.size, screen: screen)
+    if label.frame.origin != frame.origin {
+      label.setFrameOrigin(frame.origin)
+    }
   }
 
   private func updateNameLabel() {

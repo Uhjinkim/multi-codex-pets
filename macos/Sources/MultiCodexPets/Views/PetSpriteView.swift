@@ -182,7 +182,7 @@ final class PetSpriteView: NSView {
     let deltaX = currentLocation.x - dragStartMouseLocation.x
     let deltaY = currentLocation.y - dragStartMouseLocation.y
     if hypot(deltaX, deltaY) > 4 { movedDuringPress = true }
-    guard !positionLocked, let window, let dragStartWindowOrigin else { return }
+    guard movedDuringPress, !positionLocked, let window, let dragStartWindowOrigin else { return }
     window.setFrameOrigin(
       NSPoint(
         x: dragStartWindowOrigin.x + deltaX,
@@ -200,8 +200,8 @@ final class PetSpriteView: NSView {
     {
       playClickSound()
     }
-    if movedDuringPress, let frame = window?.frame { onDragEnded?(frame) }
     isDragging = false
+    if movedDuringPress, let frame = window?.frame { onDragEnded?(frame) }
     dragStartMouseLocation = nil
     dragDirection = nil
     dragStartWindowOrigin = nil
