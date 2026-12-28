@@ -366,17 +366,29 @@ reading keeps incremental cursors and releases temporary JSON objects per line.
 
 ## Windows App
 
-`windows/` holds a native Windows version (C#, WPF, .NET 10) for x64 and ARM64. It has
-not been run on a Windows PC yet; so far it is covered by unit tests of `Core` and by
-compiling the app. Build it on Windows, macOS, or Linux with the .NET 10 SDK:
+`windows/` holds a native Windows version (C#, WPF, .NET 10) for x64 and ARM64.
+Build it on Windows, macOS, or Linux with the .NET 10 SDK:
 
 ```bash
 ./script/build_windows.sh   # Set DOTNET=/path/to/dotnet if it is not on PATH
 ```
 
 This runs the tests and writes self-contained apps to `dist/windows-x64` and
-`dist/windows-arm64`. Only `MultiCodexPets.exe` is needed to run the app. It is unsigned,
-and there is no installer yet.
+`dist/windows-arm64`. Only `MultiCodexPets.exe` is needed to run the portable app.
+
+To package both builds on Windows, install Inno Setup 6 with Korean language
+support. For a per-user installation, run these commands from the repository
+root in PowerShell after publishing both architectures from the same revision.
+
+```powershell
+winget install --id JRSoftware.InnoSetup --exact --scope user
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" windows\Setup.iss
+```
+
+`dist/MultiCodexPets-Setup.exe` selects the native executable and installs it
+for the current user. It creates a Start menu shortcut and offers a desktop
+shortcut. Quit the running app from the tray before updating. Uninstalling
+leaves settings, pets, and sounds in place. The app and installer are unsigned.
 
 - `Core` has the platform-independent logic; `App` has the windows, tray icon, and Win32 calls.
 - Text and service icons come from the macOS app's `Resources` folder. Windows-only
