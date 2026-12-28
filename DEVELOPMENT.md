@@ -364,6 +364,28 @@ is copied and cached separately, avoiding repeated WebP decoding and whole-atlas
 color conversion. Settings thumbnails own only one cell's pixels. Codex log
 reading keeps incremental cursors and releases temporary JSON objects per line.
 
+## Windows App
+
+`windows/` holds a native Windows version (C#, WPF, .NET 10) for x64 and ARM64. It has
+not been run on a Windows PC yet; so far it is covered by unit tests of `Core` and by
+compiling the app. Build it on Windows, macOS, or Linux with the .NET 10 SDK:
+
+```bash
+./script/build_windows.sh   # Set DOTNET=/path/to/dotnet if it is not on PATH
+```
+
+This runs the tests and writes self-contained apps to `dist/windows-x64` and
+`dist/windows-arm64`. Only `MultiCodexPets.exe` is needed to run the app. It is unsigned,
+and there is no installer yet.
+
+- `Core` has the platform-independent logic; `App` has the windows, tray icon, and Win32 calls.
+- Text and service icons come from the macOS app's `Resources` folder. Windows-only
+  Korean text is in `windows/App/windows.ko.strings`.
+- Settings are in `%APPDATA%\MultiCodexPets\settings.json`. Pets and sounds use the same
+  `%USERPROFILE%\.codex` layout as macOS.
+- Reduce Motion follows **Settings → Accessibility → Visual effects → Animation effects**.
+- CAF sounds must be uncompressed. Agents running inside WSL are not detected.
+
 ## Privacy
 
 This app has no telemetry or bundled user data. It reads local pet packages,

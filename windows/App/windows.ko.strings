@@ -1,0 +1,7 @@
+/* Text that differs from or does not exist in the macOS app. */
+"Opens Windows accessibility settings. Turning off Animation effects reduces motion in all apps." = "Windows 접근성 설정을 엽니다. ‘애니메이션 효과’를 끄면 모든 앱의 동작이 줄어듭니다.";
+"Display %d (%d × %d)" = "디스플레이 %d (%d × %d)";
+"Audio files" = "소리 파일";
+"Could not play this file: %@" = "재생할 수 없는 파일입니다: %@";
+"Something went wrong: %@" = "문제가 발생했습니다: %@";
+"The app could not be found." = "앱을 찾을 수 없습니다.";

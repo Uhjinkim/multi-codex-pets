@@ -6,3 +6,5 @@ dist/
 DerivedData/
 
 .serena/
+windows/*/bin/
+windows/*/obj/

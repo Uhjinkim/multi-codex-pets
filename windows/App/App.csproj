@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>MultiCodexPets</RootNamespace>
+    <AssemblyName>MultiCodexPets</AssemblyName>
+    <Product>Multi Codex Pets</Product>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <!-- WPF0001: the Windows 11 theme API is still marked experimental. WFO0003: DPI mode is set in the manifest. -->
+    <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>
+    <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NAudio.Wasapi" Version="2.3.0" />
+    <PackageReference Include="NAudio.WinMM" Version="2.3.0" />
+    <ProjectReference Include="../Core/Core.csproj" />
+    <Resource Include="app.ico" />
+    <Resource Include="../../Sources/MultiCodexPets/Resources/AgentIcons/*.png" Link="Icons/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../Sources/MultiCodexPets/Resources/en.lproj/Localizable.strings" LogicalName="en.strings" WithCulture="false" />
+    <EmbeddedResource Include="../../Sources/MultiCodexPets/Resources/ko.lproj/Localizable.strings" LogicalName="ko.strings" WithCulture="false" />
+    <EmbeddedResource Include="windows.ko.strings" LogicalName="windows.ko.strings" WithCulture="false" />
+    <Using Remove="System.Drawing" />
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+</Project>
