@@ -8,6 +8,10 @@ follow their sessions, and give each pet its own sounds and personality.
 
 ## Install
 
+[macOS](#macos) · [Windows](#windows) · [Linux](#linux-wayland)
+
+### macOS
+
 **Apple Silicon Mac · macOS 13 or newer**
 
 [**Download for Mac**](https://github.com/Uhjinkim/multi-codex-pets/releases/latest/download/MultiCodexPets.dmg)
@@ -27,18 +31,26 @@ Finish installation by dragging the app to **Applications**.
 To update, quit the app and replace it with the new version. Your pets, sounds,
 and settings are kept.
 
-## Linux (Wayland)
+### Windows
+
+Windows 10 or later · x64 and ARM64
+
+Run `MultiCodexPets-Setup.exe` to install for your account and add a Start menu shortcut. For portable use, run the `MultiCodexPets.exe` built for your processor.
+
+[Build the app and installer](DEVELOPMENT.md#windows-app) · [Source](windows/)
+
+### Linux (Wayland)
 
 The tray menu requires PyGObject and libdbusmenu-glib (Arch packages `python-gobject` and `libdbusmenu-glib`).
 
-The Linux version in [`quickshell/`](quickshell) is written in QML for
+The Linux version in [`linux/`](linux) is written in QML for
 [Quickshell](https://quickshell.org) and runs natively on Wayland. Nothing needs compiling.
 Install Quickshell, Qt 6 Multimedia, Qt 6 Image Formats (WebP), and Python 3.11 or newer, then:
 
 ```bash
 git clone https://github.com/Uhjinkim/multi-codex-pets.git ~/multi-codex-pets
 mkdir -p ~/.config/quickshell
-ln -s ~/multi-codex-pets/quickshell ~/.config/quickshell/multi-codex-pets
+ln -s ~/multi-codex-pets/linux ~/.config/quickshell/multi-codex-pets
 qs -c multi-codex-pets
 ```
 

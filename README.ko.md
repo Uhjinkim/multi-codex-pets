@@ -8,6 +8,10 @@
 
 ## 설치
 
+[macOS](#macos) · [Windows](#windows) · [Linux](#linux-wayland)
+
+### macOS
+
 **Apple Silicon Mac · macOS 13 이상**
 
 [**Mac용 다운로드**](https://github.com/Uhjinkim/multi-codex-pets/releases/latest/download/MultiCodexPets.dmg)
@@ -27,18 +31,26 @@ curl -fL --retry 3 -o "$HOME/Downloads/MultiCodexPets.dmg" \
 업데이트할 때는 실행 중인 앱을 종료하고 새 버전으로 교체하세요.
 기존 펫, 소리, 설정은 유지됩니다.
 
-## Linux (Wayland)
+### Windows
+
+Windows 10 이상 · x64 및 ARM64
+
+설치 파일이 있다면 `MultiCodexPets-Setup.exe`를 실행하세요. 현재 사용자 계정에 설치되며 시작 메뉴에 바로가기가 추가됩니다. 설치 없이 사용하려면 PC에 맞는 `MultiCodexPets.exe`를 실행하세요.
+
+[Windows 빌드 및 설치 파일 만들기](DEVELOPMENT.md#windows-app) · [소스 코드](windows/)
+
+### Linux (Wayland)
 
 상단 바 메뉴에는 PyGObject와 libdbusmenu-glib이 필요합니다(Arch 패키지 `python-gobject`, `libdbusmenu-glib`).
 
-[`quickshell/`](quickshell)에 있는 Linux 버전은 [Quickshell](https://quickshell.org)용 QML로 작성했으며
+[`linux/`](linux)에 있는 Linux 버전은 [Quickshell](https://quickshell.org)용 QML로 작성했으며
 Wayland에서 바로 실행됩니다. 컴파일할 필요가 없습니다.
 Quickshell, Qt 6 Multimedia, Qt 6 Image Formats(WebP), Python 3.11 이상을 설치한 뒤 실행하세요.
 
 ```bash
 git clone https://github.com/Uhjinkim/multi-codex-pets.git ~/multi-codex-pets
 mkdir -p ~/.config/quickshell
-ln -s ~/multi-codex-pets/quickshell ~/.config/quickshell/multi-codex-pets
+ln -s ~/multi-codex-pets/linux ~/.config/quickshell/multi-codex-pets
 qs -c multi-codex-pets
 ```
 

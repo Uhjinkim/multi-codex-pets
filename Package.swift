@@ -13,19 +13,22 @@ let package = Package(
     .library(name: "MultiCodexPetsCore", targets: ["MultiCodexPetsCore"]),
   ],
   targets: [
-    .target(name: "MultiCodexPetsCore"),
+    .target(name: "MultiCodexPetsCore", path: "macos/Sources/MultiCodexPetsCore"),
     .executableTarget(
       name: "MultiCodexPets",
       dependencies: ["MultiCodexPetsCore"],
+      path: "macos/Sources/MultiCodexPets",
       resources: [.process("Resources")]
     ),
     .testTarget(
       name: "MultiCodexPetsCoreTests",
-      dependencies: ["MultiCodexPetsCore"]
+      dependencies: ["MultiCodexPetsCore"],
+      path: "macos/Tests/MultiCodexPetsCoreTests"
     ),
     .testTarget(
       name: "MultiCodexPetsTests",
-      dependencies: ["MultiCodexPets"]
+      dependencies: ["MultiCodexPets"],
+      path: "macos/Tests/MultiCodexPetsTests"
     ),
   ]
 )

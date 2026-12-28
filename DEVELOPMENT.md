@@ -2,11 +2,15 @@
 
 For installation and everyday use, see [English](README.md) or [한국어](README.ko.md).
 
-Multi Codex Pets is a small macOS menu bar app for showing more than one
-Codex-compatible pet at the same time.
+| Platform | Source | Build and run |
+| --- | --- | --- |
+| [macOS](#install-on-macos) | [Swift and AppKit](macos/) | `./script/build_and_run.sh` |
+| [Windows](#windows-app) | [C# and WPF](windows/) | `dotnet run --project windows/App -- --settings` |
+| [Linux](#linux-version) | [Quickshell and Python](linux/) | [Wayland setup](README.md#linux-wayland) |
 
-It is standalone: it does not modify Codex, patch Codex, or copy Codex app
-files into this repo.
+Run commands from the repository root. The Swift package manifest stays at the root.
+The apps share [localized strings and icons](macos/Sources/MultiCodexPets/Resources/) and [artwork](Design/).
+The sections before Windows App describe the macOS implementation.
 
 ## What It Does
 
@@ -79,7 +83,7 @@ switching tabs does not resize the window.
 The UI follows the system app language (Korean and English; English fallback).
 Service names and user-authored session titles are kept unchanged. Service icons
 come from the official installed app bundles; see the icon source notes in
-`Sources/MultiCodexPets/Resources/AgentIcons/README.md`.
+`macos/Sources/MultiCodexPets/Resources/AgentIcons/README.md`.
 
 Local metadata is polled every two seconds, independently of the animation mode.
 Activity states include Generating, Monitoring Background Tasks, Interrupted,
@@ -400,7 +404,7 @@ leaves settings, pets, and sounds in place. The app and installer are unsigned.
 
 ## Linux Version
 
-`quickshell/` is a QML port for Wayland, written against Quickshell 0.3.2. It shares no Swift code:
+`linux/` is a QML port for Wayland, written against Quickshell 0.3.2. The root `quickshell` symlink keeps existing Linux installations working.
 
 - `shell.qml` holds the state and windows. `backend.py display` probes the Wayland registry
   before any panels are created. The Hyprland adapter supplies monitor insets and enables cursor IPC.
@@ -428,15 +432,21 @@ is never modified. Sound-folder and pet-folder actions may create local folders.
 
 ## Development
 
-Before opening a pull request, run:
+Run the checks for each affected platform.
 
 ```bash
-swift format --in-place --recursive Package.swift Sources Tests
+# macOS
+swift format --in-place --recursive Package.swift macos/Sources macos/Tests
 swift test
 ./script/build_and_run.sh --verify
-python3 -m unittest discover -s quickshell   # Linux version
-node --test quickshell/test_logic.mjs
-QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input quickshell/tests
+
+# Windows (.NET 10 SDK)
+dotnet test windows/Tests/Tests.csproj
+
+# Linux
+python3 -m unittest discover -s linux
+node --test linux/test_logic.mjs
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input linux/tests
 ```
 
 Do not commit generated build output, app bundles, or personal pet assets.

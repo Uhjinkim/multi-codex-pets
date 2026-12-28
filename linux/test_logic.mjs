@@ -1,4 +1,4 @@
-// node --test quickshell/test_logic.mjs
+// node --test linux/test_logic.mjs
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";

@@ -1,4 +1,4 @@
-"""python3 -m unittest discover -s quickshell"""
+"""python3 -m unittest discover -s linux"""
 import io
 import json
 import os
