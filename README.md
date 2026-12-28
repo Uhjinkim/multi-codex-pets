@@ -35,7 +35,7 @@ and settings are kept.
 
 Windows 10 or later · x64 and ARM64
 
-[**Download for Windows**](https://github.com/Uhjinkim/multi-codex-pets/releases/download/windows-v1.1.0/MultiCodexPets-Setup.exe) · [Portable builds and checksums](https://github.com/Uhjinkim/multi-codex-pets/releases/tag/windows-v1.1.0)
+[**Download for Windows**](https://github.com/Uhjinkim/multi-codex-pets/releases/download/v1.1.0/MultiCodexPets-Setup.exe) · [Portable builds and checksums](https://github.com/Uhjinkim/multi-codex-pets/releases/tag/v1.1.0)
 
 Quit any running copy from the tray, then run `MultiCodexPets-Setup.exe`. It selects the native build and adds a Start menu shortcut for your account. Windows may display a warning because the files are unsigned.
 
