@@ -35,7 +35,9 @@ curl -fL --retry 3 -o "$HOME/Downloads/MultiCodexPets.dmg" \
 
 Windows 10 이상 · x64 및 ARM64
 
-설치 파일이 있다면 `MultiCodexPets-Setup.exe`를 실행하세요. 현재 사용자 계정에 설치되며 시작 메뉴에 바로가기가 추가됩니다. 설치 없이 사용하려면 PC에 맞는 `MultiCodexPets.exe`를 실행하세요.
+[**Windows용 설치 파일 다운로드**](https://github.com/Uhjinkim/multi-codex-pets/releases/download/windows-v1.1.0/MultiCodexPets-Setup.exe) · [포터블 버전 및 체크섬](https://github.com/Uhjinkim/multi-codex-pets/releases/tag/windows-v1.1.0)
+
+실행 중인 앱은 트레이에서 종료한 뒤 `MultiCodexPets-Setup.exe`를 실행하세요. 설치 프로그램이 PC에 맞는 버전을 선택하고 현재 사용자 계정의 시작 메뉴에 바로가기를 추가합니다. 코드 서명이 없어 Windows 보안 경고가 표시될 수 있습니다.
 
 [Windows 빌드 및 설치 파일 만들기](DEVELOPMENT.md#windows-app) · [소스 코드](windows/)
 
