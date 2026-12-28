@@ -27,6 +27,29 @@ Finish installation by dragging the app to **Applications**.
 To update, quit the app and replace it with the new version. Your pets, sounds,
 and settings are kept.
 
+## Linux (Hyprland)
+
+The Linux version in [`quickshell/`](quickshell) is written in QML for
+[Quickshell](https://quickshell.org) and runs natively on Wayland. Nothing needs compiling.
+Install Quickshell, Qt 6 Multimedia, Qt 6 Image Formats (WebP), and Python 3.11 or newer, then:
+
+```bash
+git clone https://github.com/Uhjinkim/multi-codex-pets.git ~/multi-codex-pets
+mkdir -p ~/.config/quickshell
+ln -s ~/multi-codex-pets/quickshell ~/.config/quickshell/multi-codex-pets
+qs -c multi-codex-pets
+```
+
+Right-click a pet for its menu, or use the tray icon (it needs a tray host such as Waybar).
+These commands can be bound to keys in Hyprland:
+
+```bash
+qs -c multi-codex-pets ipc call pets settings   # also: toggle, refresh, quit
+```
+
+The features match the macOS app. Two things differ: Reduce Motion is a setting inside the
+app, and Codex's built-in pets need `CODEX_APP_PATH` when Codex is not in a usual location.
+
 ## Make yourself at home
 
 - **Choose your pets:** show several at once, use locally installed Codex pets,

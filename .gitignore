@@ -6,3 +6,4 @@ dist/
 DerivedData/
 
 .serena/
+__pycache__/

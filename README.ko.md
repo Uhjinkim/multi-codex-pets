@@ -27,6 +27,29 @@ curl -fL --retry 3 -o "$HOME/Downloads/MultiCodexPets.dmg" \
 업데이트할 때는 실행 중인 앱을 종료하고 새 버전으로 교체하세요.
 기존 펫, 소리, 설정은 유지됩니다.
 
+## Linux (Hyprland)
+
+[`quickshell/`](quickshell)에 있는 Linux 버전은 [Quickshell](https://quickshell.org)용 QML로 작성했으며
+Wayland에서 바로 실행됩니다. 컴파일할 필요가 없습니다.
+Quickshell, Qt 6 Multimedia, Qt 6 Image Formats(WebP), Python 3.11 이상을 설치한 뒤 실행하세요.
+
+```bash
+git clone https://github.com/Uhjinkim/multi-codex-pets.git ~/multi-codex-pets
+mkdir -p ~/.config/quickshell
+ln -s ~/multi-codex-pets/quickshell ~/.config/quickshell/multi-codex-pets
+qs -c multi-codex-pets
+```
+
+펫을 우클릭하면 메뉴가 열립니다. 트레이 아이콘도 쓸 수 있습니다(Waybar 같은 트레이 표시 프로그램 필요).
+아래 명령은 Hyprland 단축키로 지정할 수 있습니다.
+
+```bash
+qs -c multi-codex-pets ipc call pets settings   # toggle, refresh, quit도 가능
+```
+
+기능은 macOS 앱과 같습니다. 다른 점은 두 가지입니다. ‘동작 줄이기’는 앱 안에서 설정하고,
+Codex가 일반적인 위치에 없으면 기본 펫을 쓰기 위해 `CODEX_APP_PATH`를 지정해야 합니다.
+
 ## 내 취향대로 사용하기
 
 - **펫 선택:** 여러 펫을 동시에 띄우고, 설치된 Codex의 기본 펫이나 직접 추가한

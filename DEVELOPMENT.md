@@ -364,6 +364,21 @@ is copied and cached separately, avoiding repeated WebP decoding and whole-atlas
 color conversion. Settings thumbnails own only one cell's pixels. Codex log
 reading keeps incremental cursors and releases temporary JSON objects per line.
 
+## Linux Version
+
+`quickshell/` is a QML port for Hyprland, written against Quickshell 0.3.2. It shares no Swift code:
+
+- `shell.qml` holds the state and windows. One transparent overlay per monitor draws every pet.
+- `logic.js` ports the Swift models. Qt's JavaScript engine lacks newer functions such as
+  `flatMap`; a test rejects them.
+- `backend.py` (standard library only) reads sessions, pets, sounds, and Hyprland's cursor position.
+- `ko.strings`, `agents`, and `icon.png` link to the macOS resources.
+
+Settings are saved in `${XDG_STATE_HOME:-~/.local/state}/multi-codex-pets/settings.json`.
+Built-in pets are read from `$CODEX_APP_PATH` or a `codex` folder in `/opt`, `/usr/lib`,
+`/usr/share`, `~/.local/share`, or `~/.local/opt`, and cached in `~/.cache/multi-codex-pets`.
+The Orca CLI is `$ORCA_CLI_COMMAND` or `orca-ide`; plain `orca` is the GNOME screen reader.
+
 ## Privacy
 
 This app has no telemetry or bundled user data. It reads local pet packages,
@@ -382,6 +397,8 @@ Before opening a pull request, run:
 swift format --in-place --recursive Package.swift Sources Tests
 swift test
 ./script/build_and_run.sh --verify
+python3 -m unittest discover -s quickshell   # Linux version
+node --test quickshell/test_logic.mjs
 ```
 
 Do not commit generated build output, app bundles, or personal pet assets.
